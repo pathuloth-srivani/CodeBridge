@@ -1,0 +1,125 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --navy: #0f1f4b;
+    --navy-2: #1e3a8a;
+    --brand: #4f46e5;
+    --brand-2: #7c3aed;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --bg: #f4f6fc;
+    --card: #ffffff;
+    --grad: linear-gradient(135deg, #3b5bdb, #7c3aed);
+    --shadow: 0 10px 30px rgba(15, 31, 75, 0.08);
+    --shadow-lg: 0 18px 45px rgba(15, 31, 75, 0.14);
+    --ring: 0 0 0 4px rgba(79, 70, 229, 0.18);
+}
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background:
+        radial-gradient(900px 400px at 15% -10%, rgba(124, 58, 237, 0.18), transparent 60%),
+        radial-gradient(900px 400px at 90% 110%, rgba(59, 91, 219, 0.18), transparent 60%),
+        var(--bg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+    color: var(--ink);
+}
+
+.login-container {
+    background: var(--card);
+    padding: 44px 40px;
+    width: 100%;
+    max-width: 420px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+    animation: fadeUp 0.5s ease both;
+}
+
+h1 {
+    color: var(--navy);
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+}
+
+p {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 0 0 22px;
+}
+
+input {
+    width: 100%;
+    padding: 14px 16px;
+    margin: 8px 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #f8fafc;
+    font: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+input::placeholder { color: #94a3b8; }
+
+input:focus {
+    border-color: var(--brand);
+    background: #fff;
+    box-shadow: var(--ring);
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 14px;
+    background: var(--grad);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+    transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+}
+
+button:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: 0 12px 26px rgba(79, 70, 229, 0.38); }
+button:active { transform: none; }
+button:focus-visible, a:focus-visible { outline: none; box-shadow: var(--ring); }
+
+a { color: var(--brand); font-weight: 600; text-decoration: none; border-radius: 4px; }
+a:hover { text-decoration: underline; }
+
+@media (max-width: 480px) {
+    .login-container { padding: 32px 22px; }
+}
+
+/* Status message and disabled state */
+#message { margin: 10px 0 0; font-size: 14px; min-height: 0; }
+#message:empty { display: none; }
+button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+form + p, p + p { margin-top: 18px; margin-bottom: 0; }

@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Understand the Problem - Code Bridge</title>
+    <link rel="stylesheet" href="understanding.css">
+    <style>
+        /* Stops the CSS file from showing elements that should be hidden */
+        [hidden] { display: none !important; }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Code Bridge</h1>
+    <p>Understand the problem before writing code</p>
+</header>
+
+<main class="container">
+
+    <div id="dataStatus" class="explanation" hidden></div>
+
+    <!-- PROGRESS -->
+    <div class="progress-area">
+        <p id="stepText">Step 1 of 4</p>
+        <div class="progress-bar">
+            <div id="progressFill"></div>
+        </div>
+    </div>
+
+    <!-- SELECTED QUESTION -->
+    <h2 id="questionTitle"></h2>
+    <p id="questionDescription"></p>
+
+    <!-- EXAMPLE -->
+    <section class="example-box">
+        <h3>Example</h3>
+        <p><b>Input:</b></p>
+        <pre id="problemInput"></pre>
+        <p><b>Expected Output:</b></p>
+        <pre id="problemOutput"></pre>
+    </section>
+
+    <!-- STEP 1 -->
+    <section class="step-box" id="questionStep">
+        <div class="step-number step-one-number">01</div>
+        <h2>Step 1: Understand the Question</h2>
+        <p>Do you understand what the question is asking?</p>
+
+        <button type="button" onclick="questionAnswer('yes')">Yes</button>
+        <button type="button" class="no-button" onclick="questionAnswer('no')">No</button>
+
+        <div id="questionExplanation" class="explanation" hidden></div>
+
+        <button type="button" id="questionNextButton" onclick="goToLogicStep()" hidden>
+            Next
+        </button>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="step-box" id="logicStep" hidden>
+        <div class="step-number step-two-number">02</div>
+        <h2>Step 2: Understand the Logic</h2>
+        <p>Do you know the logic for solving this question?</p>
+
+        <button type="button" onclick="logicAnswer('yes')">Yes</button>
+        <button type="button" class="no-button" onclick="logicAnswer('no')">No</button>
+
+        <div id="logicExplanation" class="explanation" hidden></div>
+
+        <button type="button" id="logicNextButton" onclick="startLogicQuiz()" hidden>
+            Next: Test Your Logic
+        </button>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="step-box" id="quizStep" hidden>
+        <div class="step-number step-three-number">03</div>
+        <h2>Step 3: Test Your Logic</h2>
+        <p>Answer these four questions to check your understanding of the problem and its algorithm.</p>
+
+        <div id="quizContainer">
+            <p class="quiz-placeholder">Your logic questions will appear here.</p>
+        </div>
+
+        <button type="button" id="submitQuizButton" onclick="submitQuiz()" disabled>
+            Submit Answers
+        </button>
+
+        <p id="quizMessage"></p>
+    </section>
+
+</main>
+
+<!-- 1. LOGIN CHECK + PER-USER STORE (must be first) -->
+<script src="user-store.js"></script>
+
+<!-- 2. SHARED QUESTION DATA, THEN ITS PATCH -->
+<script src="question-data.js"></script>
+<script src="question-data-patch.js"></script>
+
+<script>
+
+/* ---------- HELPERS ---------- */
+
+function escapeHTML(text) {
+    return String(text).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+}
+
+function byId(id) {
+    return document.getElementById(id);
+}
+
+/* ---------- SELECTED QUESTION ---------- */
+
+const title = localStorage.getItem("selectedQuestion") || "Selected Question";
+
+const description =
+    localStorage.getItem("questionDescription") ||
+    localStorage.getItem("selectedQuestionDescription") ||
+    "Read the question carefully.";
+
+const currentTopic = localStorage.getItem("selectedTopic") || "";
+const currentLearning = localStorage.getItem("learning") || "";
+const currentLanguage = localStorage.getItem("language") || "";
+
+byId("questionTitle").textContent = title;
+byId("questionDescription").textContent = description;
+
+/* ---------- FIND QUESTION DATA ---------- */
+
+function findCurrentQuestionData() {
+
+    if (typeof window.getQuestionData !== "function") return null;
+
+    const t = title.toLowerCase();
+    let key = null;
+
+    if (t.includes("second largest") || t.includes("second-largest") || t.includes("second maximum")) {
+        key = "find second largest";
+    } else if (t.includes("largest")) {
+        key = "find largest element";
+    } else if (t.includes("smallest")) {
+        key = "find smallest element";
+    } else if (t.includes("reverse") && t.includes("array")) {
+        key = "reverse an array";
+    } else if (t.includes("reverse") && t.includes("string")) {
+        key = currentTopic.toLowerCase().includes("recursion")
+            ? "reverse a string using recursion"
+            : "reverse a string";
+    } else if (t.includes("palindrome")) {
+        key = "check palindrome";
+    } else if (t.includes("vowel")) {
+        key = "count vowels";
+    }
+
+    try {
+        return window.getQuestionData(title) || (key ? window.getQuestionData(key) : null);
+    } catch (error) {
+        console.error("Could not load question data:", error);
+        return null;
+    }
+}
+
+const problemData = findCurrentQuestionData();
+
+const sampleInput =
+    (problemData && problemData.input) ||
+    localStorage.getItem("sampleInput") ||
+    "No sample input available.";
+
+const sampleOutput =
+    (problemData && problemData.output) ||
+    localStorage.getItem("expectedOutput") ||
+    "No expected output available.";
+
+byId("problemInput").textContent = sampleInput;
+byId("problemOutput").textContent = sampleOutput;
+
+/* ---------- BACKUP GUIDANCE ----------
+   Used when question-data.js has no entry for a question. */
+
+function backupAlgorithm() {
+
+    const t = title.toLowerCase();
+
+    const rules = [
+        [["second largest", "second-largest"], [
+            "Keep two values: largest and second largest.",
+            "Visit each element once.",
+            "If it beats the largest, the old largest becomes second.",
+            "Otherwise, check whether it beats the second (and is not equal to the largest)."]],
+        [["largest", "maximum"], [
+            "Assume the first element is the largest.",
+            "Compare it with every other element.",
+            "Update it when you find a bigger one.",
+            "Print the result."]],
+        [["smallest", "minimum"], [
+            "Assume the first element is the smallest.",
+            "Compare it with every other element.",
+            "Update it when you find a smaller one.",
+            "Print the result."]],
+        [["palindrome"], [
+            "Put one pointer at the start and one at the end.",
+            "Compare the two characters.",
+            "If they differ, it is not a palindrome.",
+            "Move both pointers inward until they meet."]],
+        [["reverse"], [
+            "Start from both ends, or read from the last item to the first.",
+            "Swap or collect the items one by one.",
+            "Stop when all items are handled.",
+            "Print the reversed result."]],
+        [["vowel"], [
+            "Start a counter at 0.",
+            "Visit each character.",
+            "Add 1 if it is a, e, i, o or u (either case).",
+            "Print the counter."]],
+        [["sum", "average"], [
+            "Start a total at 0.",
+            "Add each element to the total.",
+            "For an average, divide by the number of elements.",
+            "Print the result."]],
+        [["search"], [
+            "Read the value you need to find.",
+            "Compare it with each element.",
+            "Stop when you find it and report its position.",
+            "If the loop ends, report that it was not found."]]
+    ];
+
+    const match = rules.find(rule => rule[0].some(word => t.includes(word)));
+
+    return match ? match[1] : [
+        "Write down what input you are given.",
+        "Write down what output is needed.",
+        "Solve the example by hand and note each step.",
+        "Turn those steps into conditions and loops."
+    ];
+}
+
+const algorithmSteps =
+    problemData && Array.isArray(problemData.algorithm) && problemData.algorithm.length
+        ? problemData.algorithm
+        : backupAlgorithm().map(escapeHTML);
+
+/* ---------- BACKUP QUIZ ----------
+   Used when question-data.js does not have four logic questions.
+   In each row the FIRST option is the correct one (options are shuffled). */
+
+function backupQuiz() {
+
+    const make = rows => rows.map(r => ({
+        question: r[0],
+        options: r[1],
+        answer: 0,
+        explanation: r[2]
+    }));
+
+    const extreme = (big, small) => make([
+        ["What should the " + big + " value be at the start?",
+            ["The first element", "Always 0", "The number of elements"],
+            "Start with a value that really is in the array."],
+        ["When do you update it?",
+            ["When the current element is " + small, "After every element", "Only at the last element"],
+            "Change it only when you find a better value."],
+        ["How many elements must you check?",
+            ["All of them", "Only the first two", "Only half of them"],
+            "The answer can be at any position."],
+        ["When do you print the answer?",
+            ["After the loop ends", "Before the loop starts", "Never"],
+            "You know the answer only after checking everything."]
+    ]);
+
+    const sets = [
+        [/second.?(largest|maximum)/i, make([
+            ["How many values must you remember?",
+                ["Two: largest and second largest", "Only the largest", "None"],
+                "Second place depends on first place."],
+            ["A new element beats the largest. What happens first?",
+                ["The old largest becomes the second largest", "The second largest stays the same", "The loop stops"],
+                "The old winner moves down to second."],
+            ["An element is between the second largest and the largest. What do you do?",
+                ["Make it the second largest", "Make it the largest", "Ignore it"],
+                "It beats second place but not first."],
+            ["How many elements must you check?",
+                ["All of them", "Only two", "Only half"],
+                "The answer can be anywhere."]])],
+        [/largest|maximum/i, extreme("largest", "bigger than it")],
+        [/smallest|minimum/i, extreme("smallest", "smaller than it")],
+        [/palindrome/i, make([
+            ["What is a palindrome?",
+                ["Something that reads the same both ways", "Something in sorted order", "Something with no repeats"],
+                "Think of the word MADAM."],
+            ["Which characters do you compare first?",
+                ["The first and the last", "The first and the second", "The two middle ones only"],
+                "Compare from both ends."],
+            ["What if one pair does not match?",
+                ["It is not a palindrome", "Continue and ignore it", "It is a palindrome"],
+                "One mismatch is enough."],
+            ["When can you stop comparing?",
+                ["When the two pointers meet", "After one comparison", "Never"],
+                "By then every pair has been checked."]])],
+        [/reverse/i, make([
+            ["Which item comes first in the result?",
+                ["The last item", "The first item", "The middle item"],
+                "Reversing flips the order."],
+            ["If you swap from both ends, how far do you go?",
+                ["Up to the middle", "Up to the end", "Only one swap"],
+                "Going past the middle swaps items back."],
+            ["After swapping one pair, what happens to the two pointers?",
+                ["Both move inward", "Both move outward", "They stay where they are"],
+                "Move to the next pair."],
+            ["Does reversing change how many items there are?",
+                ["No, only the order changes", "Yes, it becomes half", "Yes, it doubles"],
+                "Every item is kept."]])],
+        [/vowel/i, make([
+            ["What should the counter be at the start?",
+                ["0", "1", "The length of the text"],
+                "Nothing has been counted yet."],
+            ["Which letters are vowels?",
+                ["a, e, i, o, u", "b, c, d, f, g", "Only a and e"],
+                "There are five vowels."],
+            ["When do you increase the counter?",
+                ["When the letter is a vowel", "For every letter", "Only at the end"],
+                "Count only what you were asked for."],
+            ["What about capital letters such as A or E?",
+                ["They must be counted too", "They must be skipped", "They stop the program"],
+                "Check both cases."]])]
+    ];
+
+    const match = sets.find(set => set[0].test(title));
+
+    return match ? match[1] : make([
+        ["What should you do before writing code?",
+            ["Understand the input and output", "Guess the output", "Copy any program"],
+            "You must know what goes in and what comes out."],
+        ["What helps you find the logic?",
+            ["Solving the example by hand", "Changing the question", "Skipping the example"],
+            "Your manual steps become the algorithm."],
+        ["What is an algorithm?",
+            ["Clear steps to solve a problem", "A programming language", "An error message"],
+            "Steps come first, code comes next."],
+        ["After coding, how do you check your logic?",
+            ["Test with different inputs, including edge cases", "Test only once", "Do not test"],
+            "Different inputs reveal mistakes."]]);
+}
+
+const quizData =
+    problemData && Array.isArray(problemData.quiz) && problemData.quiz.length === 4
+        ? problemData.quiz
+        : backupQuiz();
+
+/* ---------- HISTORY ---------- */
+
+function recordHistory(status) {
+    try {
+        UserStore.addHistory({
+            question: title,
+            topic: currentTopic,
+            learning: currentLearning,
+            language: currentLanguage,
+            status: status
+        });
+    } catch (error) {
+        console.error("History was not saved:", error);
+    }
+}
+
+localStorage.removeItem("logicQuizCompleted");
+recordHistory("opened");
+
+/* ---------- PROGRESS ---------- */
+
+function updateProgress(percent, step) {
+    byId("progressFill").style.width = percent + "%";
+    byId("stepText").textContent = step;
+}
+
+/* ---------- BEGINNER GUIDE ----------
+   Algorithm for understanding the question, without the input or output. */
+
+function beginnerGuide() {
+
+    const guides = [
+        [/second.?(largest|maximum)/i, [
+            "Think of a race with many runners.",
+            "The winner is the largest value.",
+            "You are asked to find the runner who came second.",
+            "So you must remember both first place and second place."]],
+        [/largest|maximum/i, [
+            "Think of students standing in a line.",
+            "Each student's height is one value.",
+            "You are asked to find the tallest one.",
+            "So you must compare them and remember the tallest."]],
+        [/smallest|minimum/i, [
+            "Think of items with price tags.",
+            "Each price is one value.",
+            "You are asked to find the cheapest one.",
+            "So you must compare them and remember the lowest."]],
+        [/palindrome/i, [
+            "Think of the word MADAM.",
+            "Read it from the front, then from the back.",
+            "Both readings are the same. This is called a palindrome.",
+            "You are asked to check if the given value behaves like this."]],
+        [/reverse/i, [
+            "Think of a pile of books.",
+            "Move them one by one onto a new pile.",
+            "The last book now comes first.",
+            "You are asked to flip the order of the items in the same way."]],
+        [/vowel/i, [
+            "Remember the vowels: a, e, i, o, u.",
+            "Look at the text one letter at a time.",
+            "Check whether each letter is a vowel.",
+            "You are asked to tell how many vowels there are."]],
+        [/\bsum\b|average/i, [
+            "Think of a shopping bill.",
+            "Each item has a value.",
+            "The sum is all the values added together.",
+            "The average is the sum divided by the number of items."]],
+        [/search/i, [
+            "Think of an attendance list.",
+            "You are looking for one particular name.",
+            "Check the names one by one.",
+            "You are asked to tell whether it is there and where."]]
+    ];
+
+    const match = guides.find(guide => guide[0].test(title));
+
+    return match ? match[1] : [
+        "Read the question slowly.",
+        "Find what you are given.",
+        "Find what you are asked to do with it.",
+        "Say the task in your own words."
+    ];
+}
+
+/* Shows a list of steps as Step 1: Start ... Step n: Stop */
+function toAlgorithm(steps) {
+
+    const middle = steps
+        .map(step => String(step).replace(/^\s*step\s*\d+\s*[:.)-]\s*/i, ""))
+        .filter(step => !/^\s*(start|stop|end)\s*\.?\s*$/i.test(step));
+
+    return ["Start", ...middle, "Stop"]
+        .map((step, i) => `<p><b>Step ${i + 1}:</b> ${step}</p>`)
+        .join("");
+}
+
+/* ---------- STEP 1 ---------- */
+
+function questionAnswer(answer) {
+
+    const box = byId("questionExplanation");
+
+    if (answer === "yes") {
+        box.innerHTML = `
+            <h3>Great job! 🎉</h3>
+            <p>You understood the question. Click Next to continue.</p>
+        `;
+    } else {
+        box.innerHTML = `
+            <h3>No problem, let's understand it together</h3>
+            ${toAlgorithm(beginnerGuide())}
+        `;
+    }
+
+    box.hidden = false;
+    byId("questionNextButton").hidden = false;
+    updateProgress(25, "Step 1 of 4");
+}
+
+function goToLogicStep() {
+    byId("questionStep").hidden = true;
+    byId("logicStep").hidden = false;
+    updateProgress(50, "Step 2 of 4");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- STEP 2 ---------- */
+
+function logicAnswer(answer) {
+
+    const box = byId("logicExplanation");
+
+    if (answer === "yes") {
+        box.innerHTML = `
+            <h3>Excellent! 👏</h3>
+            <p>You know the logic. Click Next to continue.</p>
+        `;
+    } else {
+        box.innerHTML =
+            "<h3>No problem, follow this algorithm</h3>" +
+            toAlgorithm(algorithmSteps);
+    }
+
+    box.hidden = false;
+
+    const next = byId("logicNextButton");
+    next.textContent = "Next: Test Your Logic";
+    next.hidden = false;
+
+    updateProgress(60, "Step 2 of 4");
+}
+
+function startLogicQuiz() {
+
+    byId("logicStep").hidden = true;
+    byId("quizStep").hidden = false;
+    updateProgress(75, "Step 3 of 4");
+    loadQuiz();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- STEP 3 ---------- */
+
+let quizQuestions = [];
+let wrongAttempts = 0;
+
+function shuffle(array) {
+    const shuffled = [...array];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+}
+
+function loadQuiz() {
+
+    quizQuestions = shuffle(quizData).map(q => Object.assign({}, q));
+
+    const container = byId("quizContainer");
+    container.innerHTML = "";
+
+    quizQuestions.forEach((q, index) => {
+
+        q.shuffledOptions = shuffle(
+            q.options.map((option, i) => ({ text: option, correct: i === q.answer }))
+        );
+
+        const options = q.shuffledOptions.map((option, i) => `
+            <label class="option">
+                <input type="radio" name="question${index}" value="${i}">
+                ${option.text}
+            </label>
+        `).join("");
+
+        container.insertAdjacentHTML("beforeend", `
+            <div class="quiz-question">
+                <h3>Question ${index + 1}: ${q.question}</h3>
+                ${options}
+                <div class="answer-feedback" id="feedback${index}"></div>
+            </div>
+        `);
+    });
+
+    byId("quizMessage").textContent = "";
+    byId("submitQuizButton").disabled = false;
+}
+
+function submitQuiz() {
+
+    let allCorrect = true;
+    let allAnswered = true;
+
+    quizQuestions.forEach((q, index) => {
+
+        const selected = document.querySelector(`input[name="question${index}"]:checked`);
+        const feedback = byId("feedback" + index);
+
+        if (!selected) {
+            allAnswered = false;
+            allCorrect = false;
+            feedback.innerHTML = "<p>Please select an answer.</p>";
+            return;
+        }
+
+        if (q.shuffledOptions[Number(selected.value)].correct) {
+            feedback.innerHTML = `
+                <p class="correct">Correct answer!</p>
+                <p>${q.explanation || ""}</p>
+            `;
+        } else {
+            allCorrect = false;
+            feedback.innerHTML = `
+                <p class="wrong">Incorrect answer.</p>
+                <p><b>Hint:</b> ${q.explanation || "Review the logic and try again."}</p>
+                <p>Choose another option and submit again.</p>
+            `;
+        }
+    });
+
+    if (!allAnswered) {
+        byId("quizMessage").textContent = "Answer all four questions before continuing.";
+        return;
+    }
+
+    if (!allCorrect) {
+        wrongAttempts++;
+        byId("quizMessage").textContent =
+            "Some answers are incorrect. Read the hints and try again.";
+        return;
+    }
+
+    byId("submitQuizButton").disabled = true;
+
+    goToCoding(wrongAttempts === 0
+        ? "logic quiz passed"
+        : "logic quiz passed after " + wrongAttempts + " wrong attempt(s)");
+}
+
+/* ---------- GO TO CODING PAGE ---------- */
+
+function goToCoding(status) {
+
+    const tests = problemData && Array.isArray(problemData.tests) ? problemData.tests : [];
+
+    localStorage.setItem("selectedQuestion", title);
+    localStorage.setItem("questionDescription", description);
+    localStorage.setItem("sampleInput", sampleInput);
+    localStorage.setItem("expectedOutput", sampleOutput);
+    localStorage.setItem("questionTestCases", JSON.stringify(
+        tests.map(t => ({ input: t.input, expectedOutput: t.expectedOutput }))
+    ));
+    localStorage.setItem("hasExecutionTests", tests.length > 0 ? "true" : "false");
+    localStorage.setItem("questionConcept", (problemData && problemData.concept) || "");
+    localStorage.setItem("questionGuidance", (problemData && problemData.guidance) || "");
+    localStorage.setItem("logicQuizCompleted", "true");
+
+    recordHistory(status);
+    updateProgress(100, "Step 4 of 4");
+
+    setTimeout(function () {
+        window.location.href = "coding.html";
+    }, 300);
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Code Bridge - Login</title>
+
+    <link rel="stylesheet" href="style.css">
+    <style>
+        #loginButton:disabled { opacity: 0.7; cursor: not-allowed; }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-container">
+
+        <h1>🌉 Code Bridge</h1>
+
+        <p>Welcome back! Login to continue learning.</p>
+
+        <form id="loginForm" novalidate>
+
+            <input
+                type="email"
+                id="email"
+                placeholder="Enter your email"
+                autocomplete="email"
+                required
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+            >
+
+            <button type="submit" id="loginButton">
+                Login →
+            </button>
+
+        </form>
+
+        <p id="message" role="alert" aria-live="polite"></p>
+
+        <p>Don't have an account?
+            <a href="register.html">Sign Up</a>
+        </p>
+
+    </div>
+
+    <script>
+
+        // ---------------------------------------------------------------
+        // CONFIG
+        // Uses your local backend when the page is opened from localhost /
+        // 127.0.0.1, and the deployed Render backend otherwise.
+        // ---------------------------------------------------------------
+        const LOCAL_API  = "http://localhost:3000";
+        const REMOTE_API = "https://codebridge-7fy0.onrender.com";
+
+        // Change this to your real login route.
+        // "/run" looks like a code-execution route, so "/login" is assumed here.
+        const LOGIN_PATH = "/login";
+
+        const isLocal = ["localhost", "127.0.0.1", ""].includes(location.hostname);
+        const API_BASE = isLocal ? LOCAL_API : REMOTE_API;
+
+        // Render's free tier can take up to ~60s to wake up
+        const REQUEST_TIMEOUT_MS = 60000;
+
+        console.log("[Code Bridge] Using API:", API_BASE + LOGIN_PATH);
+
+        // ---------------------------------------------------------------
+        // SUBMIT HANDLER
+        // ---------------------------------------------------------------
+        const loginForm = document.getElementById("loginForm");
+        const message = document.getElementById("message");
+        const loginButton = document.getElementById("loginButton");
+
+        function showMessage(text, color) {
+            message.style.color = color || "red";
+            message.textContent = text;
+        }
+
+        loginForm.addEventListener("submit", async function (event) {
+
+            event.preventDefault();
+
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+
+            showMessage("");
+
+            if (!email || !password) {
+                showMessage("Please enter your email and password.");
+                return;
+            }
+
+            loginButton.disabled = true;
+            loginButton.textContent = "Checking...";
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+            // Tell the user if the server is slow to respond (Render cold start)
+            const slowTimer = setTimeout(() => {
+                showMessage("Server is waking up, this can take up to a minute...", "gray");
+            }, 5000);
+
+            let loggedIn = false;
+
+            try {
+
+                const response = await fetch(API_BASE + LOGIN_PATH, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ email, password }),
+                    signal: controller.signal
+                });
+
+                // The server might return non-JSON on errors (e.g. 404 HTML page)
+                let data = {};
+                try {
+                    data = await response.json();
+                } catch (parseError) {
+                    console.warn("Response was not valid JSON:", parseError);
+                }
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message || data.error || `Login failed (status ${response.status}).`
+                    );
+                }
+
+                if (!data.token || !data.user) {
+                    throw new Error("Unexpected response from server. Missing user or token.");
+                }
+
+                // Store the authenticated user's details.
+                localStorage.setItem("user", JSON.stringify(data.user));
+                localStorage.setItem("userToken", data.token);
+
+                loggedIn = true;
+                showMessage("Login successful! Redirecting...", "green");
+
+                window.location.href = "dashboard.html";
+
+            } catch (error) {
+
+                if (error.name === "AbortError") {
+                    showMessage("The server took too long to respond. Please try again.");
+                } else if (error instanceof TypeError) {
+                    // fetch() throws TypeError when the server can't be reached
+                    showMessage(
+                        isLocal
+                            ? "Cannot connect to the server. Is your local backend running on " + LOCAL_API + "?"
+                            : "Cannot connect to the server. Please try again later."
+                    );
+                    console.error("Login network error:", error);
+                } else {
+                    showMessage(error.message);
+                }
+
+            } finally {
+
+                clearTimeout(timeoutId);
+                clearTimeout(slowTimer);
+
+                // Keep the button disabled after success while redirecting
+                if (!loggedIn) {
+                    loginButton.disabled = false;
+                    loginButton.textContent = "Login →";
+                }
+
+            }
+
+        });
+    </script>
+
+</body>
+</html>
