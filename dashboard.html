@@ -1,65 +1,30 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Code Bridge - Dashboard</title>
-
     <link rel="stylesheet" href="dashboard.css">
-
     <style>
-        .navbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .navbar .nav-right {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .logout-btn {
-            cursor: pointer;
-            padding: 6px 14px;
-            border-radius: 6px;
-            border: 1px solid currentColor;
-            background: transparent;
-            color: inherit;
-            font: inherit;
-        }
-
-        #message {
-            color: #d93025;
-        }
+        .navbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .navbar .nav-right { display: flex; align-items: center; gap: 12px; }
+        .logout-btn { cursor: pointer; padding: 6px 14px; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; }
+        #message { color: #d93025; }
     </style>
 </head>
-
 <body>
 
-    <!-- Navigation Bar -->
     <div class="navbar">
         <h2>🌉 Code Bridge</h2>
-
         <div class="nav-right">
             <span>Learn • Practice • Improve</span>
-            <button type="button" class="logout-btn" onclick="logout()">
-                Logout
-            </button>
+            <button type="button" class="logout-btn" onclick="logout()">Logout</button>
         </div>
     </div>
 
-    <!-- Main Container -->
     <div class="main-container">
-
         <div class="dashboard-main">
 
-            <!-- Welcome Section -->
             <div class="welcome">
                 <h1 id="welcomeTitle">Welcome to Code Bridge! 👋</h1>
                 <p>Your journey to becoming a better programmer starts here.</p>
@@ -67,143 +32,74 @@
 
             <div class="dashboard-content">
 
-                <!-- Learning Selection -->
                 <div class="dashboard-left">
-
                     <div class="selection-card">
-
                         <h2>What do you want to learn?</h2>
-
-                        <p class="description">
-                            Choose your learning path to get started.
-                        </p>
+                        <p class="description">Choose your learning path to get started.</p>
 
                         <div class="options">
-
-                            <button type="button"
-                                onclick="selectLearning('DSA', this)">
-                                🧠 DSA
-                            </button>
-
-                            <button type="button"
-                                onclick="selectLearning('Java', this)">
-                                ☕ Java
-                            </button>
-
-                            <button type="button"
-                                onclick="selectLearning('Python', this)">
-                                🐍 Python
-                            </button>
-
-                            <button type="button"
-                                onclick="selectLearning('Other Concepts', this)">
-                                📚 Other Concepts
-                            </button>
-
+                            <button type="button" onclick="selectLearning('DSA', this)">🧠 DSA</button>
+                            <button type="button" onclick="selectLearning('Java', this)">☕ Java</button>
+                            <button type="button" onclick="selectLearning('Python', this)">🐍 Python</button>
+                            <button type="button" onclick="selectLearning('Other Concepts', this)">📚 Other Concepts</button>
                         </div>
 
-                        <!-- Programming Language -->
                         <div id="language-section">
-
                             <h2>Select Programming Language</h2>
-
-                            <p class="description">
-                                Choose your preferred programming language.
-                            </p>
-
+                            <p class="description">Choose your preferred programming language.</p>
                             <div class="languages">
-
-                                <button type="button"
-                                    onclick="selectLanguage('C', this)">C</button>
-
-                                <button type="button"
-                                    onclick="selectLanguage('C++', this)">C++</button>
-
-                                <button type="button"
-                                    onclick="selectLanguage('Java', this)">Java</button>
-
-                                <button type="button"
-                                    onclick="selectLanguage('Python', this)">Python</button>
-
+                                <button type="button" onclick="selectLanguage('C', this)">C</button>
+                                <button type="button" onclick="selectLanguage('C++', this)">C++</button>
+                                <button type="button" onclick="selectLanguage('Java', this)">Java</button>
+                                <button type="button" onclick="selectLanguage('Python', this)">Python</button>
                             </div>
-
                         </div>
 
-                        <!-- Continue Button -->
-                        <button type="button" class="continue-btn"
-                            onclick="continueLearning()">
-                            Continue →
-                        </button>
-
+                        <button type="button" class="continue-btn" onclick="continueLearning()">Continue →</button>
                         <p id="message" role="alert" aria-live="polite"></p>
-
                     </div>
-
                 </div>
 
-                <!-- Learning Progress -->
                 <div class="progress-section">
-
                     <h2>My Learning Progress</h2>
 
                     <div class="progress-card">
-
                         <h3>Performance Progress</h3>
-
-                        <div class="progress-bar">
-                            <div id="performanceBar" class="progress-fill"></div>
-                        </div>
-
+                        <div class="progress-bar"><div id="performanceBar" class="progress-fill"></div></div>
                         <p id="performanceText">0%</p>
-
                     </div>
 
                     <div class="progress-card">
-
                         <h3>Questions Completed</h3>
-
-                        <div class="progress-bar">
-                            <div id="completedBar" class="progress-fill"></div>
-                        </div>
-
+                        <div class="progress-bar"><div id="completedBar" class="progress-fill"></div></div>
                         <p id="completedText">0%</p>
-
                     </div>
-
                 </div>
 
             </div>
-
         </div>
-
     </div>
 
     <script>
+        const TOTAL_QUESTIONS = 100; // 100 questions = 1% per question
 
-        // API CONFIGURATION
+        // Reads the solved questions saved by the code editor page
+        function getProgressPercent() {
+            let solved = [];
+            try {
+                const u = JSON.parse(localStorage.getItem("user"));
+                const id = u ? (u.id || u._id || u.email || "guest") : "guest";
+                solved = JSON.parse(localStorage.getItem("solvedQuestions_" + id)) || [];
+            } catch (e) {}
+            return Math.min(100, Math.round((solved.length / TOTAL_QUESTIONS) * 100));
+        }
 
-        const LOCAL_API = "http://localhost:3000";
-        const REMOTE_API = "https://codebridge-7fy0.onrender.com";
-
-        const PROGRESS_PATH = "/progress";
-
-        const isLocal = [
-            "localhost",
-            "127.0.0.1",
-            ""
-        ].includes(location.hostname);
-
-        const API_BASE = isLocal ? LOCAL_API : REMOTE_API;
-
-
-        // LOGIN CHECK
+        const isLocal = ["localhost", "127.0.0.1", ""].includes(location.hostname);
+        const API_BASE = isLocal ? "http://localhost:3000" : "https://codebridge-7fy0.onrender.com";
 
         function getUser() {
-            try {
-                return JSON.parse(localStorage.getItem("user"));
-            } catch (e) {
-                return null;
-            }
+            try { return JSON.parse(localStorage.getItem("user")); }
+            catch (e) { return null; }
         }
 
         const token = localStorage.getItem("userToken");
@@ -213,301 +109,90 @@
             window.location.href = "login.html";
         }
 
-        const userKey = user
-            ? (user.id || user._id || user.email || "guest")
-            : "guest";
-
-        // USER PROGRESS KEYS
-
-        const PERF_KEY = "performanceProgress_" + userKey;
-        const DONE_KEY = "questionsCompletedProgress_" + userKey;
-
-        const CORRECT_KEY = "correctAnswersProgress_" + userKey;
-        const TOTAL_KEY = "totalAnswersProgress_" + userKey;
-
-
-        // WELCOME MESSAGE
-
         if (user && user.name) {
-            document.getElementById("welcomeTitle").textContent =
-                "Welcome, " + user.name + "! 👋";
+            document.getElementById("welcomeTitle").textContent = "Welcome, " + user.name + "! 👋";
         }
-
-
-        // LOGOUT
 
         function logout() {
-            localStorage.removeItem("user");
-            localStorage.removeItem("userToken");
-            localStorage.removeItem("learning");
-            localStorage.removeItem("language");
-
+            ["user", "userToken", "learning", "language"]
+                .forEach(key => localStorage.removeItem(key));
             window.location.href = "login.html";
         }
-
-
-        // LEARNING SELECTION
 
         let selectedLearning = "";
         let selectedLanguage = "";
 
         function selectLearning(value, button) {
-
             selectedLearning = value;
-
             document.querySelectorAll(".options button")
                 .forEach(btn => btn.classList.remove("selected"));
-
             button.classList.add("selected");
 
-            const languageSection =
-                document.getElementById("language-section");
+            const languageSection = document.getElementById("language-section");
 
             if (value === "Java" || value === "Python") {
-
                 selectedLanguage = value;
                 languageSection.style.display = "none";
-
             } else {
-
                 selectedLanguage = "";
                 languageSection.style.display = "block";
-
                 document.querySelectorAll(".languages button")
                     .forEach(btn => btn.classList.remove("selected"));
             }
-
             document.getElementById("message").innerText = "";
         }
-
 
         function selectLanguage(value, button) {
-
             selectedLanguage = value;
-
             document.querySelectorAll(".languages button")
                 .forEach(btn => btn.classList.remove("selected"));
-
             button.classList.add("selected");
-
             document.getElementById("message").innerText = "";
         }
 
-
         function continueLearning() {
-
+            const message = document.getElementById("message");
             if (selectedLearning === "") {
-
-                document.getElementById("message").innerText =
-                    "Please select what you want to learn.";
-
+                message.innerText = "Please select what you want to learn.";
                 return;
             }
-
             if (selectedLanguage === "") {
-
-                document.getElementById("message").innerText =
-                    "Please select a programming language.";
-
+                message.innerText = "Please select a programming language.";
                 return;
             }
-
             localStorage.setItem("learning", selectedLearning);
             localStorage.setItem("language", selectedLanguage);
-
             window.location.href = "topics.html";
         }
 
-
-        // PERFORMANCE CALCULATION
-
-        function clampPercent(value) {
-
-            const n = Number(value);
-
-            if (!Number.isFinite(n)) return 0;
-
-            return Math.max(0, Math.min(100, Math.round(n)));
+        function renderProgress() {
+            const percent = getProgressPercent() + "%";
+            ["performance", "completed"].forEach(name => {
+                document.getElementById(name + "Bar").style.width = percent;
+                document.getElementById(name + "Text").innerText = percent;
+            });
         }
 
-
-        function calculatePerformance(correct, total) {
-
-            correct = Number(correct) || 0;
-            total = Number(total) || 0;
-
-            if (total <= 0) {
-                return 0;
-            }
-
-            return clampPercent((correct / total) * 100);
-        }
-
-
-        // DISPLAY PROGRESS
-
-        function renderProgress(performance, completed) {
-
-            performance = clampPercent(performance);
-            completed = clampPercent(completed);
-
-            document.getElementById("performanceBar")
-                .style.width = performance + "%";
-
-            document.getElementById("performanceText")
-                .innerText = performance + "%";
-
-            document.getElementById("completedBar")
-                .style.width = completed + "%";
-
-            document.getElementById("completedText")
-                .innerText = completed + "%";
-        }
-
-
-        // DISPLAY SAVED PROGRESS
-
-        function displaySavedProgress() {
-
-            const correct = localStorage.getItem(CORRECT_KEY);
-            const total = localStorage.getItem(TOTAL_KEY);
-
-            let performance;
-
-            if (correct !== null && total !== null) {
-
-                performance = calculatePerformance(correct, total);
-
-                localStorage.setItem(PERF_KEY, performance);
-
-            } else {
-
-                performance = localStorage.getItem(PERF_KEY) || 0;
-            }
-
-            const completed = localStorage.getItem(DONE_KEY) || 0;
-
-            renderProgress(performance, completed);
-        }
-
-
-        // LOAD PROGRESS FROM SERVER
-
-        async function displayProgress() {
-
-            displaySavedProgress();
-
+        // Log out if the login has expired
+        async function checkSession() {
             try {
-
-                const response = await fetch(API_BASE + PROGRESS_PATH, {
-
-                    headers: {
-                        "Authorization": "Bearer " + token
-                    }
-
+                const response = await fetch(API_BASE + "/progress", {
+                    headers: { "Authorization": "Bearer " + token }
                 });
-
-                if (response.status === 401 ||
-                    response.status === 403) {
-
-                    logout();
-                    return;
-                }
-
-                if (!response.ok) {
-
-                    console.warn(
-                        "Progress route returned status",
-                        response.status
-                    );
-
-                    return;
-                }
-
-                const data = await response.json();
-
-                let performance;
-
-                if (
-                    data.correctAnswers != null &&
-                    data.totalAnswers != null
-                ) {
-
-                    performance = calculatePerformance(
-                        data.correctAnswers,
-                        data.totalAnswers
-                    );
-
-                    localStorage.setItem(
-                        CORRECT_KEY,
-                        Number(data.correctAnswers)
-                    );
-
-                    localStorage.setItem(
-                        TOTAL_KEY,
-                        Number(data.totalAnswers)
-                    );
-
-                } else if (
-                    data.performance != null ||
-                    data.performanceProgress != null
-                ) {
-
-                    performance =
-                        data.performance ??
-                        data.performanceProgress;
-
-                } else {
-
-                    performance = localStorage.getItem(PERF_KEY) || 0;
-                }
-
-                const completed =
-                    data.completed ??
-                    data.questionsCompletedProgress ??
-                    localStorage.getItem(DONE_KEY) ??
-                    0;
-
-                renderProgress(performance, completed);
-
-                localStorage.setItem(
-                    PERF_KEY,
-                    clampPercent(performance)
-                );
-
-                localStorage.setItem(
-                    DONE_KEY,
-                    clampPercent(completed)
-                );
-
+                if (response.status === 401 || response.status === 403) logout();
             } catch (error) {
-
-                console.warn(
-                    "Could not load progress from server:",
-                    error
-                );
+                console.warn("Could not reach server:", error);
             }
         }
 
-
-        // REFRESH PROGRESS WHEN RETURNING TO DASHBOARD
-
-        document.addEventListener("visibilitychange", function () {
-
-            if (!document.hidden) {
-                displayProgress();
-            }
-
-        });
-
-
-        // INITIALIZE DASHBOARD
+        // Refresh bars on load, on Back, and when another tab saves progress
+        window.addEventListener("pageshow", renderProgress);
+        window.addEventListener("storage", renderProgress);
 
         if (user && token) {
-            displayProgress();
+            renderProgress();
+            checkSession();
         }
-
     </script>
-
 </body>
 </html>
