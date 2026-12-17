@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,12 +8,35 @@
     <title>Code Bridge - Dashboard</title>
 
     <link rel="stylesheet" href="dashboard.css">
+
     <style>
-        /* Small additions so your existing dashboard.css stays untouched */
-        .navbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-        .navbar .nav-right { display: flex; align-items: center; gap: 12px; }
-        .logout-btn { cursor: pointer; padding: 6px 14px; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; }
-        #message { color: #d93025; }
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .navbar .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logout-btn {
+            cursor: pointer;
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: 1px solid currentColor;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+        }
+
+        #message {
+            color: #d93025;
+        }
     </style>
 </head>
 
@@ -21,9 +45,12 @@
     <!-- Navigation Bar -->
     <div class="navbar">
         <h2>🌉 Code Bridge</h2>
+
         <div class="nav-right">
             <span>Learn • Practice • Improve</span>
-            <button type="button" class="logout-btn" onclick="logout()">Logout</button>
+            <button type="button" class="logout-btn" onclick="logout()">
+                Logout
+            </button>
         </div>
     </div>
 
@@ -32,17 +59,15 @@
 
         <div class="dashboard-main">
 
-            <!-- WELCOME SECTION AT THE TOP -->
+            <!-- Welcome Section -->
             <div class="welcome">
                 <h1 id="welcomeTitle">Welcome to Code Bridge! 👋</h1>
                 <p>Your journey to becoming a better programmer starts here.</p>
             </div>
 
-
-            <!-- SELECTION AND PROGRESS SIDE BY SIDE -->
             <div class="dashboard-content">
 
-                <!-- LEFT SIDE: LEARNING SELECTION -->
+                <!-- Learning Selection -->
                 <div class="dashboard-left">
 
                     <div class="selection-card">
@@ -53,7 +78,6 @@
                             Choose your learning path to get started.
                         </p>
 
-                        <!-- Learning Categories -->
                         <div class="options">
 
                             <button type="button"
@@ -77,7 +101,6 @@
                             </button>
 
                         </div>
-
 
                         <!-- Programming Language -->
                         <div id="language-section">
@@ -106,7 +129,6 @@
 
                         </div>
 
-
                         <!-- Continue Button -->
                         <button type="button" class="continue-btn"
                             onclick="continueLearning()">
@@ -119,13 +141,11 @@
 
                 </div>
 
-
-                <!-- RIGHT SIDE: LEARNING PROGRESS -->
+                <!-- Learning Progress -->
                 <div class="progress-section">
 
                     <h2>My Learning Progress</h2>
 
-                    <!-- Performance Progress -->
                     <div class="progress-card">
 
                         <h3>Performance Progress</h3>
@@ -138,8 +158,6 @@
 
                     </div>
 
-
-                    <!-- Questions Completed -->
                     <div class="progress-card">
 
                         <h3>Questions Completed</h3>
@@ -160,27 +178,26 @@
 
     </div>
 
-
     <script>
 
-        // ---------------------------------------------------------------
-        // CONFIG
-        // ---------------------------------------------------------------
-        const LOCAL_API  = "http://localhost:3000";
+        // API CONFIGURATION
+
+        const LOCAL_API = "http://localhost:3000";
         const REMOTE_API = "https://codebridge-7fy0.onrender.com";
 
-        // Route that returns { performance, completed } for the logged-in user.
-        // If your backend does not have it yet, the dashboard falls back to
-        // the per-user values saved in this browser.
         const PROGRESS_PATH = "/progress";
 
-        const isLocal = ["localhost", "127.0.0.1", ""].includes(location.hostname);
+        const isLocal = [
+            "localhost",
+            "127.0.0.1",
+            ""
+        ].includes(location.hostname);
+
         const API_BASE = isLocal ? LOCAL_API : REMOTE_API;
 
 
-        // ---------------------------------------------------------------
-        // LOGIN CHECK + CURRENT USER
-        // ---------------------------------------------------------------
+        // LOGIN CHECK
+
         function getUser() {
             try {
                 return JSON.parse(localStorage.getItem("user"));
@@ -192,45 +209,45 @@
         const token = localStorage.getItem("userToken");
         const user = getUser();
 
-        // Not logged in -> back to login
         if (!user || !token) {
             window.location.href = "login.html";
         }
 
-        // Unique id for this user (id, _id or email)
-        const userKey = user ? (user.id || user._id || user.email || "guest") : "guest";
+        const userKey = user
+            ? (user.id || user._id || user.email || "guest")
+            : "guest";
 
-        // Per-user storage keys. Other pages (quiz / practice) must save progress
-        // with these SAME keys, e.g.
-        //   localStorage.setItem("performanceProgress_" + userKey, 72);
+        // USER PROGRESS KEYS
+
         const PERF_KEY = "performanceProgress_" + userKey;
         const DONE_KEY = "questionsCompletedProgress_" + userKey;
 
+        const CORRECT_KEY = "correctAnswersProgress_" + userKey;
+        const TOTAL_KEY = "totalAnswersProgress_" + userKey;
 
-        // ---------------------------------------------------------------
+
         // WELCOME MESSAGE
-        // ---------------------------------------------------------------
+
         if (user && user.name) {
             document.getElementById("welcomeTitle").textContent =
                 "Welcome, " + user.name + "! 👋";
         }
 
 
-        // ---------------------------------------------------------------
         // LOGOUT
-        // ---------------------------------------------------------------
+
         function logout() {
             localStorage.removeItem("user");
             localStorage.removeItem("userToken");
             localStorage.removeItem("learning");
             localStorage.removeItem("language");
+
             window.location.href = "login.html";
         }
 
 
-        // ---------------------------------------------------------------
         // LEARNING SELECTION
-        // ---------------------------------------------------------------
+
         let selectedLearning = "";
         let selectedLanguage = "";
 
@@ -243,9 +260,9 @@
 
             button.classList.add("selected");
 
-            const languageSection = document.getElementById("language-section");
+            const languageSection =
+                document.getElementById("language-section");
 
-            // Automatically select language for Java and Python
             if (value === "Java" || value === "Python") {
 
                 selectedLanguage = value;
@@ -263,6 +280,7 @@
             document.getElementById("message").innerText = "";
         }
 
+
         function selectLanguage(value, button) {
 
             selectedLanguage = value;
@@ -275,18 +293,22 @@
             document.getElementById("message").innerText = "";
         }
 
-        // Save selection and open topics page
+
         function continueLearning() {
 
             if (selectedLearning === "") {
+
                 document.getElementById("message").innerText =
                     "Please select what you want to learn.";
+
                 return;
             }
 
             if (selectedLanguage === "") {
+
                 document.getElementById("message").innerText =
                     "Please select a programming language.";
+
                 return;
             }
 
@@ -297,75 +319,189 @@
         }
 
 
-        // ---------------------------------------------------------------
-        // PROGRESS
-        // ---------------------------------------------------------------
+        // PERFORMANCE CALCULATION
+
         function clampPercent(value) {
+
             const n = Number(value);
+
             if (!Number.isFinite(n)) return 0;
+
             return Math.max(0, Math.min(100, Math.round(n)));
         }
+
+
+        function calculatePerformance(correct, total) {
+
+            correct = Number(correct) || 0;
+            total = Number(total) || 0;
+
+            if (total <= 0) {
+                return 0;
+            }
+
+            return clampPercent((correct / total) * 100);
+        }
+
+
+        // DISPLAY PROGRESS
 
         function renderProgress(performance, completed) {
 
             performance = clampPercent(performance);
             completed = clampPercent(completed);
 
-            document.getElementById("performanceBar").style.width = performance + "%";
-            document.getElementById("performanceText").innerText = performance + "%";
+            document.getElementById("performanceBar")
+                .style.width = performance + "%";
 
-            document.getElementById("completedBar").style.width = completed + "%";
-            document.getElementById("completedText").innerText = completed + "%";
+            document.getElementById("performanceText")
+                .innerText = performance + "%";
+
+            document.getElementById("completedBar")
+                .style.width = completed + "%";
+
+            document.getElementById("completedText")
+                .innerText = completed + "%";
         }
 
-        // 1) Show this user's saved browser values immediately
-        // 2) Then try to load the real values from the server
+
+        // DISPLAY SAVED PROGRESS
+
+        function displaySavedProgress() {
+
+            const correct = localStorage.getItem(CORRECT_KEY);
+            const total = localStorage.getItem(TOTAL_KEY);
+
+            let performance;
+
+            if (correct !== null && total !== null) {
+
+                performance = calculatePerformance(correct, total);
+
+                localStorage.setItem(PERF_KEY, performance);
+
+            } else {
+
+                performance = localStorage.getItem(PERF_KEY) || 0;
+            }
+
+            const completed = localStorage.getItem(DONE_KEY) || 0;
+
+            renderProgress(performance, completed);
+        }
+
+
+        // LOAD PROGRESS FROM SERVER
+
         async function displayProgress() {
 
-            renderProgress(
-                localStorage.getItem(PERF_KEY) || 0,
-                localStorage.getItem(DONE_KEY) || 0
-            );
+            displaySavedProgress();
 
             try {
 
                 const response = await fetch(API_BASE + PROGRESS_PATH, {
-                    headers: { "Authorization": "Bearer " + token }
+
+                    headers: {
+                        "Authorization": "Bearer " + token
+                    }
+
                 });
 
-                // Session expired / invalid token -> login again
-                if (response.status === 401 || response.status === 403) {
+                if (response.status === 401 ||
+                    response.status === 403) {
+
                     logout();
                     return;
                 }
 
-                // Route missing or server error -> keep the browser values
                 if (!response.ok) {
-                    console.warn("Progress route returned status", response.status);
+
+                    console.warn(
+                        "Progress route returned status",
+                        response.status
+                    );
+
                     return;
                 }
 
                 const data = await response.json();
 
-                const performance = data.performance ?? data.performanceProgress ?? 0;
-                const completed = data.completed ?? data.questionsCompletedProgress ?? 0;
+                let performance;
+
+                if (
+                    data.correctAnswers != null &&
+                    data.totalAnswers != null
+                ) {
+
+                    performance = calculatePerformance(
+                        data.correctAnswers,
+                        data.totalAnswers
+                    );
+
+                    localStorage.setItem(
+                        CORRECT_KEY,
+                        Number(data.correctAnswers)
+                    );
+
+                    localStorage.setItem(
+                        TOTAL_KEY,
+                        Number(data.totalAnswers)
+                    );
+
+                } else if (
+                    data.performance != null ||
+                    data.performanceProgress != null
+                ) {
+
+                    performance =
+                        data.performance ??
+                        data.performanceProgress;
+
+                } else {
+
+                    performance = localStorage.getItem(PERF_KEY) || 0;
+                }
+
+                const completed =
+                    data.completed ??
+                    data.questionsCompletedProgress ??
+                    localStorage.getItem(DONE_KEY) ??
+                    0;
 
                 renderProgress(performance, completed);
 
-                // Keep a copy for this user in the browser
-                localStorage.setItem(PERF_KEY, clampPercent(performance));
-                localStorage.setItem(DONE_KEY, clampPercent(completed));
+                localStorage.setItem(
+                    PERF_KEY,
+                    clampPercent(performance)
+                );
+
+                localStorage.setItem(
+                    DONE_KEY,
+                    clampPercent(completed)
+                );
 
             } catch (error) {
-                // Server unreachable -> keep the browser values
-                console.warn("Could not load progress from server:", error);
+
+                console.warn(
+                    "Could not load progress from server:",
+                    error
+                );
             }
         }
 
-        // Refresh when the user returns to this tab (e.g. after finishing a quiz)
+
+        // REFRESH PROGRESS WHEN RETURNING TO DASHBOARD
+
         document.addEventListener("visibilitychange", function () {
-            if (!document.hidden) displayProgress();
+
+            if (!document.hidden) {
+                displayProgress();
+            }
+
         });
+
+
+        // INITIALIZE DASHBOARD
 
         if (user && token) {
             displayProgress();
