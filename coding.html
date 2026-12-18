@@ -659,6 +659,9 @@ function getSyntaxTips() {
 
 function showTopicExplanation() {
 
+    // Viewing the explanation counts as using help (lowers performance score)
+    markHelpUsed();
+
     const concept = getConcept();
 
     guidanceMessage.replaceChildren();
@@ -983,6 +986,79 @@ function calculateAndSaveProgress() {
         "questionsCompletedProgress",
         questionsCompleted
     );
+
+}
+
+
+/* =======================================
+   17B. DASHBOARD PROGRESS (read by dashboard.html)
+   Saves: localStorage["progress_<userId>"] = { "<progressKey>:<index>": { score } }
+======================================= */
+
+function getHelpKey() {
+
+    return "helpUsed_" +
+        localStorage.getItem("questionProgressKey") + "_" +
+        localStorage.getItem("selectedQuestionIndex");
+
+}
+
+// Called when the student opens the concept explanation
+function markHelpUsed() {
+
+    if (localStorage.getItem("questionProgressKey")) {
+        localStorage.setItem(getHelpKey(), "true");
+    }
+
+}
+
+// Saves this solved question where the dashboard reads it
+function saveToDashboardProgress(progressKey, index) {
+
+    let u = null;
+
+    try {
+        u = JSON.parse(localStorage.getItem("user"));
+    } catch (e) {}
+
+    // Same user id logic as dashboard.html
+    const userId = u ? (u.id || u._id || u.email || "guest") : "guest";
+
+    const key = "progress_" + userId;
+
+    let perf = {};
+
+    try {
+        perf = JSON.parse(
+            localStorage.getItem("questionPerformance_" + progressKey)
+        ) || {};
+    } catch (e) {}
+
+    // Attempt-based score: 100, 90, 80, 70, 60
+    let score = Number(perf[index]) || 100;
+
+    // Viewing the concept explanation counts as help
+    if (localStorage.getItem(getHelpKey()) === "true") {
+        score -= 20;
+    }
+
+    score = Math.max(20, score);
+
+    let data = {};
+
+    try {
+        data = JSON.parse(localStorage.getItem(key)) || {};
+    } catch (e) {}
+
+    const questionId = progressKey + ":" + index;
+
+    if (!data[questionId] || score > data[questionId].score) {
+        data[questionId] = { score: score };
+    }
+
+    localStorage.setItem(key, JSON.stringify(data));
+
+    localStorage.removeItem(getHelpKey());
 
 }
 
@@ -1363,6 +1439,9 @@ function completeQuestion() {
     );
 
     calculateAndSaveProgress();
+
+    // Save to the format the dashboard reads
+    saveToDashboardProgress(progressKey, index);
 
     localStorage.removeItem("samplePassed");
 
