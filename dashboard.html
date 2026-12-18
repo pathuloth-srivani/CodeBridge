@@ -81,18 +81,7 @@
     </div>
 
     <script>
-        const TOTAL_QUESTIONS = 100; // 100 questions = 1% per question
-
-        // Reads the solved questions saved by the code editor page
-        function getProgressPercent() {
-            let solved = [];
-            try {
-                const u = JSON.parse(localStorage.getItem("user"));
-                const id = u ? (u.id || u._id || u.email || "guest") : "guest";
-                solved = JSON.parse(localStorage.getItem("solvedQuestions_" + id)) || [];
-            } catch (e) {}
-            return Math.min(100, Math.round((solved.length / TOTAL_QUESTIONS) * 100));
-        }
+        const TOTAL_QUESTIONS = 100; // lower this for bigger jumps per solved question
 
         const isLocal = ["localhost", "127.0.0.1", ""].includes(location.hostname);
         const API_BASE = isLocal ? "http://localhost:3000" : "https://codebridge-7fy0.onrender.com";
@@ -100,6 +89,11 @@
         function getUser() {
             try { return JSON.parse(localStorage.getItem("user")); }
             catch (e) { return null; }
+        }
+
+        function getUserId() {
+            const u = getUser();
+            return u ? (u.id || u._id || u.email || "guest") : "guest";
         }
 
         const token = localStorage.getItem("userToken");
@@ -119,6 +113,44 @@
             window.location.href = "login.html";
         }
 
+        // ---------- Progress ----------
+        // The code editor page saves: localStorage["progress_<userId>"] = { questionId: { score: 0-100 } }
+        // score = 100 with no help, lower when hints / solution were used.
+        function getProgressData() {
+            const id = getUserId();
+            let data = {};
+            try { data = JSON.parse(localStorage.getItem("progress_" + id)) || {}; } catch (e) {}
+
+            // keep old saves working (old format = list of solved question ids, full score)
+            try {
+                const old = JSON.parse(localStorage.getItem("solvedQuestions_" + id)) || [];
+                old.forEach(q => { if (!data[q]) data[q] = { score: 100 }; });
+            } catch (e) {}
+
+            return data;
+        }
+
+        function getProgress() {
+            const items = Object.values(getProgressData());
+            const completed = Math.min(100, (items.length / TOTAL_QUESTIONS) * 100);
+            const performance = Math.min(
+                100,
+                items.reduce((sum, q) => sum + (Number(q.score) || 0), 0) / TOTAL_QUESTIONS
+            );
+            return { completed, performance };
+        }
+
+        function renderProgress() {
+            const p = getProgress();
+            const fmt = n => (Math.round(n * 10) / 10) + "%";
+
+            document.getElementById("completedBar").style.width = fmt(p.completed);
+            document.getElementById("completedText").innerText = fmt(p.completed);
+            document.getElementById("performanceBar").style.width = fmt(p.performance);
+            document.getElementById("performanceText").innerText = fmt(p.performance);
+        }
+
+        // ---------- Learning selection ----------
         let selectedLearning = "";
         let selectedLanguage = "";
 
@@ -163,14 +195,6 @@
             localStorage.setItem("learning", selectedLearning);
             localStorage.setItem("language", selectedLanguage);
             window.location.href = "topics.html";
-        }
-
-        function renderProgress() {
-            const percent = getProgressPercent() + "%";
-            ["performance", "completed"].forEach(name => {
-                document.getElementById(name + "Bar").style.width = percent;
-                document.getElementById(name + "Text").innerText = percent;
-            });
         }
 
         // Log out if the login has expired
